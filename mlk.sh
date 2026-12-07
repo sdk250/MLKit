@@ -431,9 +431,13 @@ xray_rule()
 # 找不到进程时返回非 0，调用处按需加 `|| true`
 kill_proc()
 {
-  if command -v pkill > /dev/null 2>&1
+  # 不用 pkill -x：旧版 busybox（如 1.30）的 pgrep/pkill 匹配的是 argv[0] 而不是进程名，
+  # 进程以 ./Tools/xray 启动时 `pkill -x xray` 匹配不到
+  if command -v pidof > /dev/null 2>&1
   then
-    pkill -x "${1}"
+    local pids
+    pids="$(pidof "${1}")" || return 1
+    kill ${pids}
   elif command -v killall > /dev/null 2>&1
   then
     killall "${1}"
